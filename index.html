@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Checklist consommables — Le Nid de Trosly</title>
+    <style>
+      :root {
+        --navy: #1e324e;
+        --navy-deep: #16263c;
+        --gold: #c19a3d;
+        --gold-soft: #e8d9ae;
+        --bg: #f6f4ef;
+        --surface: #ffffff;
+        --ink: #1c2733;
+        --ink-soft: #5a6672;
+        --line: #ddd6c6;
+        --ok: #2e6b3e;
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10161f;
+          --surface: #1a2432;
+          --ink: #eef1f4;
+          --ink-soft: #a7b2bf;
+          --line: #33445a;
+          --ok: #7fc48f;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; }
+
+      /* ---------- En-tête ---------- */
+      header {
+        background: var(--navy);
+        color: #fff;
+        margin: 0 -16px;
+        padding: 22px 20px 20px;
+        border-bottom: 4px solid var(--gold);
+      }
+      header .lieu {
+        font-size: 0.82rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        margin: 0 0 4px;
+      }
+      header h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 600;
+        font-size: 1.65rem;
+        margin: 0 0 6px;
+        line-height: 1.2;
+      }
+      header p { margin: 0; font-size: 0.95rem; color: #d7dee8; }
+
+      /* ---------- Étapes ---------- */
+      section { margin-top: 28px; }
+      .step-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+      .step-num {
+        flex: none;
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        background: var(--navy);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.95rem;
+        display: inline-flex; align-items: center; justify-content: center;
+        transform: translateY(6px);
+      }
+      @media (prefers-color-scheme: dark) { .step-num { background: var(--gold); color: var(--navy-deep); } }
+      h2 { font-size: 1.15rem; margin: 0; }
+      .consigne { color: var(--ink-soft); font-size: 0.95rem; margin: 2px 0 0 40px; }
+
+      /* ---------- Liste des produits ---------- */
+      .liste { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+      .item {
+        display: flex; align-items: flex-start; gap: 12px;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        min-height: 56px;
+      }
+      .item .txt { flex: 1; }
+      .item .produit { font-weight: 600; font-size: 1.02rem; display: block; }
+      .item .detail { font-size: 0.88rem; color: var(--ink-soft); display: block; margin-top: 2px; }
+      .item-choix { flex-direction: column; }
+      .item-choix.choisi { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface)); }
+      .niveaux { display: flex; gap: 8px; width: 100%; }
+      .niveau-btn {
+        flex: 1;
+        min-height: 48px;
+        padding: 10px 6px;
+        font: inherit; font-size: 0.98rem; font-weight: 600;
+        color: var(--ink);
+        background: var(--bg);
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .niveau-btn[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #fff; }
+      .niveau-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      .compteur { margin: 12px 0 0 2px; font-size: 0.92rem; color: var(--ink-soft); }
+      .compteur strong { color: var(--ink); }
+
+      /* ---------- Champ libre ---------- */
+      textarea {
+        width: 100%;
+        min-height: 84px;
+        padding: 12px 14px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: var(--radius);
+        resize: vertical;
+      }
+      textarea::placeholder { color: var(--ink-soft); }
+      textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- Envoi ---------- */
+      .btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        width: 100%;
+        min-height: 56px;
+        padding: 14px 18px;
+        font: inherit; font-size: 1.08rem; font-weight: 700;
+        border-radius: var(--radius);
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+      }
+      .btn-or { background: var(--gold); color: #fff; margin-top: 22px; }
+      .btn-or:active { background: #a9852f; }
+      .btn-nuit { background: var(--navy); color: #fff; }
+      .btn-nuit:active { background: var(--navy-deep); }
+      .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .btn-discret {
+        background: none; border: none; color: var(--ink-soft);
+        font: inherit; font-size: 0.92rem; text-decoration: underline;
+        cursor: pointer; min-height: 44px; padding: 8px 12px;
+      }
+      .actions-bas { text-align: center; margin-top: 10px; }
+
+      /* ---------- Récap ---------- */
+      #recap-zone { display: none; margin-top: 28px; }
+      #recap-zone.visible { display: block; }
+      .recap-carte {
+        background: var(--surface);
+        border: 2px solid var(--gold);
+        border-radius: var(--radius);
+        padding: 18px;
+      }
+      .recap-carte h2 { margin-bottom: 8px; }
+      .recap-carte pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        font: inherit;
+        font-size: 0.98rem;
+        margin: 0 0 16px;
+        padding: 14px;
+        background: var(--bg);
+        border-radius: 10px;
+        border: 1px solid var(--line);
+      }
+      .copie-msg { text-align: center; font-size: 0.92rem; color: var(--ok); min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
+      .note { font-size: 0.88rem; color: var(--ink-soft); margin-top: 14px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="lieu">Trosly-Breuil · 19 place des Fêtes</p>
+        <h1>Le Nid de Trosly</h1>
+        <p>Le petit appartement (en bas) — checklist des consommables, à remplir à la fin du ménage : signalez ce qui est presque vide, pour qu'on le rachète avant qu'il manque.</p>
+      </header>
+
+      <main>
+        <!-- Étape 1 : les produits -->
+        <section aria-labelledby="titre-produits">
+          <div class="step-head">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h2 id="titre-produits">Qu'est-ce qui est presque vide&nbsp;?</h2>
+          </div>
+          <p class="consigne">Touchez « Presque vide » dès qu'un produit touche à sa fin, pour qu'on le rachète avant qu'il manque. Le reste, rien à signaler.</p>
+
+          <ul class="liste" id="liste-produits">
+            <li><div class="item item-choix" data-produit="Papier toilette — au moins 6 rouleaux en place, et au moins 4 rouleaux en réserve dans le placard pour pouvoir en remettre. Cochez si l'un des deux manque."><span class="txt"><span class="produit">Papier toilette</span><span class="detail">Au moins 6 rouleaux en place, et au moins 4 rouleaux en réserve dans le placard pour pouvoir en remettre. Cochez si l'un des deux manque.</span></span><div class="niveaux" role="group" aria-label="État du papier toilette"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" id="item-savon" data-produit="Bidon de savon" data-type="savon"><span class="txt"><span class="produit">Bidon de savon</span><span class="detail">Quel est le niveau du bidon&nbsp;? Touchez un niveau pour le signaler.</span></span><div class="niveaux" role="group" aria-label="Niveau du bidon de savon"><button type="button" class="niveau-btn" data-etat="Plein" aria-pressed="false">Plein</button><button type="button" class="niveau-btn" data-etat="Moitié" aria-pressed="false">Moitié</button><button type="button" class="niveau-btn" data-etat="Presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Liquide vaisselle"><span class="txt"><span class="produit">Liquide vaisselle</span></span><div class="niveaux" role="group" aria-label="État du liquide vaisselle"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Pastilles lave-vaisselle"><span class="txt"><span class="produit">Pastilles lave-vaisselle</span></span><div class="niveaux" role="group" aria-label="État des pastilles lave-vaisselle"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Produit d'entretien (multi-usage, salle de bain, WC)"><span class="txt"><span class="produit">Produit d'entretien</span><span class="detail">Multi-usage, salle de bain, WC</span></span><div class="niveaux" role="group" aria-label="État du produit d'entretien"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Produit à vitres"><span class="txt"><span class="produit">Produit à vitres</span></span><div class="niveaux" role="group" aria-label="État du produit à vitres"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Savon pour le sol"><span class="txt"><span class="produit">Savon pour le sol</span></span><div class="niveaux" role="group" aria-label="État du savon pour le sol"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Sacs poubelle"><span class="txt"><span class="produit">Sacs poubelle</span></span><div class="niveaux" role="group" aria-label="État des sacs poubelle"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Éponges / lavettes"><span class="txt"><span class="produit">Éponges / lavettes</span></span><div class="niveaux" role="group" aria-label="État des éponges et lavettes"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Linge propre en réserve (draps, serviettes)"><span class="txt"><span class="produit">Linge propre en réserve</span><span class="detail">Draps, serviettes — assez pour le prochain séjour&nbsp;?</span></span><div class="niveaux" role="group" aria-label="État du linge propre en réserve"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Café, sucre et thé"><span class="txt"><span class="produit">Café, sucre et thé</span></span><div class="niveaux" role="group" aria-label="État du café, sucre et thé"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Vaisselle propre dans le tiroir et dans le placard"><span class="txt"><span class="produit">Vaisselle propre</span><span class="detail">Dans le tiroir et dans le placard</span></span><div class="niveaux" role="group" aria-label="État de la vaisselle propre"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+            <li><div class="item item-choix" data-produit="Sopalin"><span class="txt"><span class="produit">Sopalin</span></span><div class="niveaux" role="group" aria-label="État du sopalin"><button type="button" class="niveau-btn" data-etat="presque vide" aria-pressed="false">Presque vide</button></div></div></li>
+          </ul>
+
+          <p class="compteur" id="compteur" aria-live="polite">Aucun produit signalé pour le moment.</p>
+        </section>
+
+        <!-- Étape 2 : autre chose -->
+        <section aria-labelledby="titre-autre">
+          <div class="step-head">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h2 id="titre-autre">Autre chose à signaler&nbsp;?</h2>
+          </div>
+          <p class="consigne" style="margin-bottom:10px;">Facultatif — un produit absent de la liste, un souci dans le logement…</p>
+          <textarea id="texte-libre" placeholder="Écrivez ici, si besoin…"></textarea>
+        </section>
+
+        <button type="button" class="btn btn-or" id="btn-recap">Envoyer le récap</button>
+        <div class="actions-bas">
+          <button type="button" class="btn-discret" id="btn-reset">Tout effacer et recommencer</button>
+        </div>
+
+        <!-- Récapitulatif -->
+        <div id="recap-zone" aria-live="polite">
+          <div class="recap-carte">
+            <h2>Votre récapitulatif</h2>
+            <pre id="recap-texte"></pre>
+            <a class="btn btn-nuit" id="btn-mail" href="#">Envoyer par e-mail</a>
+            <button type="button" class="btn btn-or" id="btn-copie" style="margin-top:10px;">Copier le récap</button>
+            <p class="copie-msg" id="copie-msg"></p>
+          </div>
+          <p class="note">L'e-mail part à coeurbnb@gmail.com : c'est lui qui garde la trace de ce qu'il faut racheter.</p>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var LOGEMENT = 'Le Nid de Trosly';
+        var compteur = document.getElementById('compteur');
+        var recapZone = document.getElementById('recap-zone');
+        var recapTexte = document.getElementById('recap-texte');
+        var btnMail = document.getElementById('btn-mail');
+        var copieMsg = document.getElementById('copie-msg');
+        var items = Array.prototype.slice.call(document.querySelectorAll('#liste-produits .item-choix'));
+
+        // Chaque produit a un état choisi (ou null) : un seul bouton à la fois,
+        // retoucher le bouton actif annule le choix.
+        items.forEach(function (item) {
+          item._etat = null;
+          var btns = Array.prototype.slice.call(item.querySelectorAll('.niveau-btn'));
+          btns.forEach(function (b) {
+            b.addEventListener('click', function () {
+              var val = b.getAttribute('data-etat');
+              item._etat = (item._etat === val) ? null : val;
+              btns.forEach(function (x) {
+                x.setAttribute('aria-pressed', x.getAttribute('data-etat') === item._etat ? 'true' : 'false');
+              });
+              item.classList.toggle('choisi', !!item._etat);
+              majCompteur();
+              recapZone.classList.remove('visible');
+            });
+          });
+        });
+
+        function produitsSignales() {
+          // Parcourt la liste dans l'ordre affiché et ne garde que les produits avec un état choisi.
+          var res = [];
+          items.forEach(function (item) {
+            if (!item._etat) return;
+            if (item.getAttribute('data-type') === 'savon') {
+              res.push('Bidon de savon — niveau : ' + item._etat);
+            } else {
+              res.push(item.getAttribute('data-produit') + ' — ' + item._etat);
+            }
+          });
+          return res;
+        }
+        function majCompteur() {
+          var n = produitsSignales().length;
+          if (n === 0) {
+            compteur.textContent = 'Aucun produit signalé pour le moment.';
+          } else if (n === 1) {
+            compteur.innerHTML = '<strong>1 produit</strong> signalé.';
+          } else {
+            compteur.innerHTML = '<strong>' + n + ' produits</strong> signalés.';
+          }
+        }
+        document.getElementById('texte-libre').addEventListener('input', function () {
+          recapZone.classList.remove('visible');
+        });
+
+        function dateDuJour() {
+          var d = new Date();
+          var s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          return s.charAt(0).toUpperCase() + s.slice(1);
+        }
+        function dateCourte() {
+          return new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        document.getElementById('btn-recap').addEventListener('click', function () {
+          var signales = produitsSignales();
+          var libre = document.getElementById('texte-libre').value.trim();
+          var lignes = [];
+          lignes.push('Consommables — ' + LOGEMENT);
+          lignes.push('Lieu : Trosly-Breuil, 19 place des Fêtes');
+          lignes.push('Date : ' + dateDuJour());
+          lignes.push('');
+          if (signales.length === 0 && !libre) {
+            lignes.push('Rien à signaler : tout est en place.');
+          } else {
+            if (signales.length > 0) {
+              lignes.push('Presque vide, à racheter :');
+              signales.forEach(function (p) { lignes.push('- ' + p); });
+            }
+            if (libre) {
+              if (signales.length > 0) lignes.push('');
+              lignes.push('Autre chose à signaler :');
+              lignes.push(libre);
+            }
+          }
+          var corps = lignes.join('\n');
+          recapTexte.textContent = corps;
+          var objet = 'Consommables — ' + LOGEMENT + ' — ' + dateCourte();
+          btnMail.href = 'mailto:coeurbnb@gmail.com?subject=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(corps);
+          copieMsg.textContent = '';
+          recapZone.classList.add('visible');
+          recapZone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        document.getElementById('btn-copie').addEventListener('click', function () {
+          var texte = recapTexte.textContent;
+          function ok() { copieMsg.textContent = 'Récap copié — vous pouvez le coller où vous voulez.'; }
+          function ko() { copieMsg.textContent = 'Copie impossible ici : utilisez le bouton e-mail.'; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texte).then(ok, ko);
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = texte;
+            ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy') ? ok() : ko(); } catch (e) { ko(); }
+            document.body.removeChild(ta);
+          }
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', function () {
+          items.forEach(function (item) {
+            item._etat = null;
+            item.classList.remove('choisi');
+            Array.prototype.forEach.call(item.querySelectorAll('.niveau-btn'), function (x) {
+              x.setAttribute('aria-pressed', 'false');
+            });
+          });
+          document.getElementById('texte-libre').value = '';
+          recapZone.classList.remove('visible');
+          majCompteur();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      })();
+    </script>
+  </body>
+</html>
