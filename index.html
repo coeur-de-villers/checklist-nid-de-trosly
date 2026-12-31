@@ -180,6 +180,23 @@
       }
       .copie-msg { text-align: center; font-size: 0.92rem; color: var(--ok); min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
       .note { font-size: 0.88rem; color: var(--ink-soft); margin-top: 14px; text-align: center; }
+
+      /* ---------- Envoi direct (Valider) ---------- */
+      .btn[disabled] { opacity: 0.6; cursor: default; }
+      .envoi-erreur { display: none; color: #b3261e; font-weight: 600; text-align: center; font-size: 0.95rem; margin: 10px 0 0; }
+      .envoi-erreur.visible { display: block; }
+      @media (prefers-color-scheme: dark) { .envoi-erreur { color: #f2a49d; } }
+      #confirm-zone { display: none; margin-top: 28px; }
+      #confirm-zone.visible { display: block; }
+      .confirm-carte {
+        background: var(--surface);
+        border: 2px solid var(--ok);
+        border-radius: var(--radius);
+        padding: 30px 18px;
+        text-align: center;
+      }
+      .confirm-carte h2 { font-size: 1.35rem; margin: 0 0 8px; }
+      .confirm-carte p { margin: 0; color: var(--ink-soft); }
     </style>
   </head>
   <body>
@@ -191,6 +208,7 @@
       </header>
 
       <main>
+        <div id="formulaire">
         <!-- Étape 1 : les produits -->
         <section aria-labelledby="titre-produits">
           <div class="step-head">
@@ -226,7 +244,7 @@
           <textarea id="texte-libre" placeholder="Écrivez ici, si besoin…"></textarea>
         </section>
 
-        <button type="button" class="btn btn-or" id="btn-recap">Envoyer le récap</button>
+        <button type="button" class="btn btn-or" id="btn-recap">Voir le récap</button>
         <div class="actions-bas">
           <button type="button" class="btn-discret" id="btn-reset">Tout effacer et recommencer</button>
         </div>
@@ -236,11 +254,21 @@
           <div class="recap-carte">
             <h2>Votre récapitulatif</h2>
             <pre id="recap-texte"></pre>
-            <a class="btn btn-nuit" id="btn-mail" href="#">Envoyer par e-mail</a>
-            <button type="button" class="btn btn-or" id="btn-copie" style="margin-top:10px;">Copier le récap</button>
+            <button type="button" class="btn btn-or" id="btn-valider">Valider</button>
+            <p class="envoi-erreur" id="envoi-erreur" role="alert"></p>
+            <button type="button" class="btn btn-nuit" id="btn-copie" style="margin-top:10px;">Copier le récap</button>
             <p class="copie-msg" id="copie-msg"></p>
           </div>
-          <p class="note">L'e-mail part à coeurbnb@gmail.com : c'est lui qui garde la trace de ce qu'il faut racheter.</p>
+          <p class="note">En touchant « Valider », le récap part directement dans le tableau des consommables.</p>
+        </div>
+        </div><!-- /#formulaire -->
+
+        <!-- Confirmation d'envoi -->
+        <div id="confirm-zone">
+          <div class="confirm-carte">
+            <h2>Merci, c'est envoyé ✓</h2>
+            <p>Votre récap est bien arrivé dans le tableau des consommables.</p>
+          </div>
         </div>
       </main>
     </div>
@@ -251,7 +279,11 @@
         var compteur = document.getElementById('compteur');
         var recapZone = document.getElementById('recap-zone');
         var recapTexte = document.getElementById('recap-texte');
-        var btnMail = document.getElementById('btn-mail');
+        var btnValider = document.getElementById('btn-valider');
+        var envoiErreur = document.getElementById('envoi-erreur');
+        var confirmZone = document.getElementById('confirm-zone');
+        var formulaire = document.getElementById('formulaire');
+        var ENDPOINT = 'https://script.google.com/macros/s/AKfycbxi3wNb3N00-vHVPTLoG1TmwxwceDUdf8MgXnfnbDyZe4kUld21Y873JTnvIuxu3Sux/exec';
         var copieMsg = document.getElementById('copie-msg');
         var items = Array.prototype.slice.call(document.querySelectorAll('#liste-produits .item-choix'));
 
@@ -329,17 +361,45 @@
           }
           var corps = lignes.join('\n');
           recapTexte.textContent = corps;
-          var objet = 'Consommables — ' + LOGEMENT + ' — ' + dateCourte();
-          btnMail.href = 'mailto:coeurbnb@gmail.com?subject=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(corps);
+          btnValider.disabled = false;
+          btnValider.textContent = 'Valider';
+          envoiErreur.textContent = '';
+          envoiErreur.classList.remove('visible');
           copieMsg.textContent = '';
           recapZone.classList.add('visible');
           recapZone.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
 
+        // Validation : envoi direct vers le tableau (Apps Script), sans e-mail.
+        btnValider.addEventListener('click', function () {
+          var signales = produitsSignales();
+          var libre = document.getElementById('texte-libre').value.trim();
+          var corps = new URLSearchParams();
+          corps.append('logement', LOGEMENT);
+          corps.append('produits', signales.length ? signales.join('\n') : 'Rien à signaler : tout est en place.');
+          corps.append('message', libre);
+          btnValider.disabled = true;
+          btnValider.textContent = 'Envoi en cours…';
+          envoiErreur.textContent = '';
+          envoiErreur.classList.remove('visible');
+          fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', body: corps })
+            .then(function () {
+              formulaire.style.display = 'none';
+              confirmZone.classList.add('visible');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            })
+            .catch(function () {
+              envoiErreur.textContent = "L'envoi n'a pas marché. Vérifiez la connexion internet et réessayez.";
+              envoiErreur.classList.add('visible');
+              btnValider.disabled = false;
+              btnValider.textContent = 'Valider';
+            });
+        });
+
         document.getElementById('btn-copie').addEventListener('click', function () {
           var texte = recapTexte.textContent;
           function ok() { copieMsg.textContent = 'Récap copié — vous pouvez le coller où vous voulez.'; }
-          function ko() { copieMsg.textContent = 'Copie impossible ici : utilisez le bouton e-mail.'; }
+          function ko() { copieMsg.textContent = 'Copie impossible ici : touchez « Valider » pour envoyer le récap.'; }
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(texte).then(ok, ko);
           } else {
