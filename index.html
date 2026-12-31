@@ -117,6 +117,27 @@
       .compteur { margin: 12px 0 0 2px; font-size: 0.92rem; color: var(--ink-soft); }
       .compteur strong { color: var(--ink); }
 
+      /* ---------- Votre nom ---------- */
+      .nom-section { margin-top: 24px; }
+      .nom-section h2 { margin-bottom: 4px; }
+      .consigne-nom { color: var(--ink-soft); font-size: 0.95rem; margin: 0 0 12px; }
+      .noms { display: flex; gap: 8px; }
+      .nom-btn {
+        flex: 1;
+        min-height: 56px;
+        padding: 12px 6px;
+        font: inherit; font-size: 1.05rem; font-weight: 700;
+        color: var(--ink);
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .nom-btn[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #fff; }
+      .nom-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .aide-nom { text-align: center; font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); margin: 10px 0 0; }
+      .aide-nom.cache { display: none; }
+
       /* ---------- Champ libre ---------- */
       textarea {
         width: 100%;
@@ -209,6 +230,17 @@
 
       <main>
         <div id="formulaire">
+        <!-- Votre nom -->
+        <section class="nom-section" aria-labelledby="titre-nom">
+          <h2 id="titre-nom">Votre nom</h2>
+          <p class="consigne-nom">Touchez votre nom :</p>
+          <div class="noms" role="group" aria-label="Votre nom">
+            <button type="button" class="nom-btn" data-nom="Katarzyna" aria-pressed="false">Katarzyna</button>
+            <button type="button" class="nom-btn" data-nom="Sophie" aria-pressed="false">Sophie</button>
+            <button type="button" class="nom-btn" data-nom="Mara" aria-pressed="false">Mara</button>
+          </div>
+        </section>
+
         <!-- Étape 1 : les produits -->
         <section aria-labelledby="titre-produits">
           <div class="step-head">
@@ -254,7 +286,8 @@
           <div class="recap-carte">
             <h2>Votre récapitulatif</h2>
             <pre id="recap-texte"></pre>
-            <button type="button" class="btn btn-or" id="btn-valider">Valider</button>
+            <button type="button" class="btn btn-or" id="btn-valider" disabled>Valider</button>
+            <p class="aide-nom" id="aide-nom">Choisissez votre nom pour valider</p>
             <p class="envoi-erreur" id="envoi-erreur" role="alert"></p>
             <button type="button" class="btn btn-nuit" id="btn-copie" style="margin-top:10px;">Copier le récap</button>
             <p class="copie-msg" id="copie-msg"></p>
@@ -285,7 +318,32 @@
         var formulaire = document.getElementById('formulaire');
         var ENDPOINT = 'https://script.google.com/macros/s/AKfycbxi3wNb3N00-vHVPTLoG1TmwxwceDUdf8MgXnfnbDyZe4kUld21Y873JTnvIuxu3Sux/exec';
         var copieMsg = document.getElementById('copie-msg');
+        var aideNom = document.getElementById('aide-nom');
+        var nomChoisi = null;
+        var nomBtns = Array.prototype.slice.call(document.querySelectorAll('.nom-btn'));
         var items = Array.prototype.slice.call(document.querySelectorAll('#liste-produits .item-choix'));
+
+        function majValider() {
+          btnValider.disabled = !nomChoisi;
+          if (nomChoisi) {
+            aideNom.classList.add('cache');
+          } else {
+            aideNom.classList.remove('cache');
+          }
+        }
+        nomBtns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            var val = b.getAttribute('data-nom');
+            nomChoisi = (nomChoisi === val) ? null : val;
+            nomBtns.forEach(function (x) {
+              x.setAttribute('aria-pressed', x.getAttribute('data-nom') === nomChoisi ? 'true' : 'false');
+            });
+            majValider();
+            if (recapZone.classList.contains('visible')) {
+              recapTexte.textContent = construireRecap();
+            }
+          });
+        });
 
         // Chaque produit a un état choisi (ou null) : un seul bouton à la fois,
         // retoucher le bouton actif annule le choix.
@@ -338,13 +396,14 @@
           return new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
         }
 
-        document.getElementById('btn-recap').addEventListener('click', function () {
+        function construireRecap() {
           var signales = produitsSignales();
           var libre = document.getElementById('texte-libre').value.trim();
           var lignes = [];
           lignes.push('Consommables — ' + LOGEMENT);
           lignes.push('Lieu : Trosly-Breuil, 19 place des Fêtes');
           lignes.push('Date : ' + dateDuJour());
+          if (nomChoisi) lignes.push('Nom : ' + nomChoisi);
           lignes.push('');
           if (signales.length === 0 && !libre) {
             lignes.push('Rien à signaler : tout est en place.');
@@ -359,10 +418,13 @@
               lignes.push(libre);
             }
           }
-          var corps = lignes.join('\n');
-          recapTexte.textContent = corps;
-          btnValider.disabled = false;
+          return lignes.join('\n');
+        }
+
+        document.getElementById('btn-recap').addEventListener('click', function () {
+          recapTexte.textContent = construireRecap();
           btnValider.textContent = 'Valider';
+          majValider();
           envoiErreur.textContent = '';
           envoiErreur.classList.remove('visible');
           copieMsg.textContent = '';
@@ -372,12 +434,14 @@
 
         // Validation : envoi direct vers le tableau (Apps Script), sans e-mail.
         btnValider.addEventListener('click', function () {
+          if (!nomChoisi) { majValider(); return; }
           var signales = produitsSignales();
           var libre = document.getElementById('texte-libre').value.trim();
           var corps = new URLSearchParams();
           corps.append('logement', LOGEMENT);
           corps.append('produits', signales.length ? signales.join('\n') : 'Rien à signaler : tout est en place.');
           corps.append('message', libre);
+          corps.append('nom', nomChoisi || '');
           btnValider.disabled = true;
           btnValider.textContent = 'Envoi en cours…';
           envoiErreur.textContent = '';
@@ -391,7 +455,7 @@
             .catch(function () {
               envoiErreur.textContent = "L'envoi n'a pas marché. Vérifiez la connexion internet et réessayez.";
               envoiErreur.classList.add('visible');
-              btnValider.disabled = false;
+              majValider();
               btnValider.textContent = 'Valider';
             });
         });
@@ -414,6 +478,9 @@
         });
 
         document.getElementById('btn-reset').addEventListener('click', function () {
+          nomChoisi = null;
+          nomBtns.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+          majValider();
           items.forEach(function (item) {
             item._etat = null;
             item.classList.remove('choisi');
